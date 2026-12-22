@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5e3d5">
+
+<title>拾光 TimeFlow · 个人计划管理</title>
+
+<style>
+/* ==================== 全局样式 ==================== */
+
+:root {
+    --primary: #bd7853;
+    --primary-light: #f4dfce;
+    --text: #503e35;
+    --muted: #99877c;
+    --card: rgba(255, 255, 255, .66);
+    --border: rgba(255, 255, 255, .65);
+    --bg1: #f9e7d4;
+    --bg2: #efd0bd;
+    --bg3: #f8f3e9;
+    --shadow: 0 10px 40px rgba(103, 66, 42, .07);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    background: var(--bg1);
+    transition: color .6s;
+}
+
+button, input, select, textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    transition: transform .2s, background .25s, box-shadow .25s;
+}
+
+button:active {
+    transform: scale(.96);
+}
+
+button:hover {
+    transform: translateY(-2px);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+/* ==================== 动态背景 ==================== */
+
+.background {
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    overflow: hidden;
+    background: linear-gradient(
+        135deg,
+        var(--bg1),
+        var(--bg2),
+        var(--bg3)
+    );
+}
+
+.background-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity 2s ease;
+}
+
+.orb {
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    filter: blur(85px);
+    opacity: .4;
+    animation: floating 18s ease-in-out infinite alternate;
+}
+
+.orb.one {
+    top: -180px;
+    right: 5%;
+    background: #ffca8b;
+}
+
+.orb.two {
+    bottom: -200px;
+    left: 15%;
+    background: #df9c91;
+    animation-delay: -6s;
+}
+
+@keyframes floating {
+    from { transform: translate(0, 0); }
+    to { transform: translate(90px, 50px); }
+}
+
+#particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: -1;
+}
+
+.particle {
+    position: absolute;
+    top: -30px;
+    animation: falling linear infinite;
+}
+
+@keyframes falling {
+    to { transform: translateY(110vh); }
+}
+
+/* ==================== 布局 ==================== */
+
+.app {
+    max-width: 1600px;
+    min-height: 100vh;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 235px minmax(0, 1fr);
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 38px 22px;
+    background: rgba(255,255,255,.19);
+    border-right: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+}
+
+.logo {
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    margin: 0 0 9px 12px;
+}
+
+.logo span {
+    color: var(--primary);
+}
+
+.logo-en {
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--muted);
+    margin-left: 14px;
+}
+
+.nav {
+    display: grid;
+    gap: 10px;
+    margin-top: 55px;
+}
+
+.nav button {
+    padding: 16px 20px;
+    color: var(--text);
+    background: transparent;
+    border-radius: 15px;
+    text-align: left;
+    font-size: 14px;
+}
+
+.nav button.active,
+.nav button:hover {
+    background: var(--card);
+    color: var(--primary);
+    box-shadow: var(--shadow);
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    font-size: 13px;
+    line-height: 2;
+    color: var(--muted);
+    padding: 14px;
+}
+
+main {
+    padding: 36px 48px 60px;
+    min-width: 0;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+}
+
+.top-date {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pill {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    font-size: 12px;
+    border-radius: 30px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+    animation: enter .4s ease both;
+}
+
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero {
+    margin-bottom: 30px;
+}
+
+.eyebrow {
+    color: var(--primary);
+    font-size: 11px;
+    letter-spacing: 4px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.hero h1 {
+    font-size: clamp(25px, 3vw, 40px);
+    font-weight: 500;
+    letter-spacing: 2px;
+    margin-bottom: 15px;
+}
+
+.hero p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* ==================== 卡片 ==================== */
+
+.card {
+    border: 1px solid var(--border);
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    padding: 25px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.stat-value {
+    font-size: 32px;
+    font-weight: 500;
+}
+
+.stat-value small {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.progress {
+    height: 7px;
+    background: rgba(150,110,80,.12);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 18px;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0;
+    border-radius: 20px;
+    background: linear-gradient(90deg,#d2a17b,#bd7853);
+    transition: width .7s ease;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+}
+
+h2 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+h3 {
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.recommendation {
+    background: linear-gradient(
+        120deg,
+        rgba(255,224,187,.45),
+        var(--card)
+    );
+}
+
+.recommendation p {
+    line-height: 1.9;
+    font-size: 14px;
+}
+
+.primary-btn {
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 13px;
+    font-size: 13px;
+    box-shadow: 0 5px 15px rgba(180,120,80,.15);
+}
+
+.secondary-btn {
+    background: var(--primary-light);
+    color: #79523b;
+    padding: 10px 15px;
+    border-radius: 11px;
+    font-size: 13px;
+}
+
+.danger-btn {
+    background: transparent;
+    color: #ba7869;
+    padding: 8px;
+    font-size: 12px;
+}
+
+/* ==================== 时间轴 ==================== */
+
+.timeline-item {
+    display: grid;
+    grid-template-columns: 65px 20px minmax(0,1fr);
+    gap: 12px;
+    min-height: 100px;
+}
+
+.timeline-time {
+    padding-top: 15px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.timeline-line {
+    position: relative;
+    background: rgba(180,135,100,.2);
+    width: 2px;
+    margin: 0 auto;
+}
+
+.timeline-dot {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    transform: translateX(-50%);
+    border: 3px solid #eed5bd;
+    border-radius: 50%;
+    background: var(--primary);
+}
+
+.task-box {
+    margin-bottom: 16px;
+    padding: 16px 18px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(160,120,90,.14);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    transition: background .25s, transform .25s;
+}
+
+.task-box:hover {
+    transform: translateX(3px);
+    background: var(--card);
+}
+
+.task-box.done h3 {
+    text-decoration: line-through;
+    opacity: .55;
+}
+
+.task-detail {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.task-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 9px;
+    background: var(--primary-light);
+    color: #946347;
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+.check {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--primary);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--primary);
+}
+
+.check.checked {
+    background: var(--primary);
+    color: white;
+}
+
+/* ==================== 表单 ==================== */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px;
+}
+
+.field {
+    margin-bottom: 16px;
+}
+
+.field label {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 9px;
+}
+
+input, select, textarea {
+    width: 100%;
+    border: 1px solid rgba(150,120,100,.2);
+    padding: 12px 14px;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 12px;
+    min-width: 0;
+}
+
+option {
+    background: #fff6ed;
+    color: #503e35;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+dialog {
+    width: min(520px,92vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: auto;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text);
+    padding: 28px;
+    border-radius: 25px;
+    box-shadow: 0 20px 100px #563b3833;
+}
+
+dialog[open] {
+    animation: enter .25s ease;
+}
+
+dialog::backdrop {
+    background: #392a2650;
+    backdrop-filter: blur(7px);
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+/* ==================== 复习系统 ==================== */
+
+.review-stage {
+    padding: 18px 0;
+    border-top: 1px solid rgba(150,120,100,.15);
+}
+
+.review-stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.review-stage textarea {
+    margin: 10px 0;
+}
+
+.review-stage input {
+    max-width: 260px;
+}
+
+.review-due {
+    color: #c56c50;
+    font-size: 12px;
+}
+
+.review-complete {
+    color: #81a17e;
+    font-size: 12px;
+}
+
+details summary {
+    cursor: pointer;
+    padding: 12px 0;
+    color: var(--primary);
+    font-size: 13px;
+}
+
+.empty {
+    text-align: center;
+    padding: 45px 15px;
+    line-height: 2.2;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.empty-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+#toast-container {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: min(360px,calc(100vw - 48px));
+    z-index: 999;
+}
+
+.toast {
+    padding: 18px 22px;
+    background: var(--bg3);
+    color: var(--text);
+    box-shadow: 0 8px 30px #5d443433;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.8;
+    animation: enter .3s ease;
+}
+
+.history-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.history-controls input {
+    flex: 1;
+    min-width: 150px;
+}
+
+/* ==================== 手机适配 ==================== */
+
+@media(max-width: 850px) {
+    .app {
+        display: block;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        height: auto;
+        width: 100%;
+        z-index: 50;
+        padding: 9px 8px;
+        background: var(--bg3);
+        border-top: 1px solid var(--border);
+    }
+
+    .logo, .logo-en, .sidebar-footer {
+        display: none;
+    }
+
+    .nav {
+        margin: 0;
+        grid-template-columns: repeat(4,1fr);
+        gap: 3px;
+    }
+
+    .nav button {
+        text-align: center;
+        padding: 13px 3px;
+        font-size: 12px;
+    }
+
+    main {
+        padding: 25px 18px 100px;
+    }
+
+    .stats {
+        gap: 10px;
+    }
+
+    .stats .card {
+        padding: 16px 12px;
+    }
+
+    .stat-value {
+        font-size: 25px;
+    }
+
+    .card {
+        padding: 20px;
+        border-radius: 20px;
+    }
+
+    .timeline-item {
+        grid-template-columns: 45px 10px minmax(0,1fr);
+        gap: 8px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="background">
+    <div class="background-layer" id="bgA"></div>
+    <div class="background-layer" id="bgB"></div>
+    <div class="orb one"></div>
+    <div class="orb two"></div>
+</div>
+
+<div id="particles"></div>
+
+<div class="app">
+
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+        <div class="logo"><span>◉</span> 拾光</div>
+        <div class="logo-en">TIMEFLOW</div>
+
+        <nav class="nav">
+            <button class="active" data-page="daily">
+                ◉　每日计划
+            </button>
+            <button data-page="history">
+                ◷　历史记录
+            </button>
+            <button data-page="memory">
+                ◈　记忆曲线
+            </button>
+            <button data-page="settings">
+                ⚙　偏好设置
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            不必急着成为谁。<br>
+            慢慢来，也是一种进步。<br><br>
+            TIMEFLOW · 拾光
+        </div>
+    </aside>
+
+    <main>
+        <header class="topbar">
+            <div class="top-date" id="currentDate"></div>
+
+            <div class="top-actions">
+                <span class="pill" id="clock">00:00:00</span>
+                <button class="pill" id="weatherButton"
+                        onclick="enableWeather()">
+                    ☀ 开启天气
+                </button>
+                <button class="pill" onclick="enableNotification()">
+                    ♧ 开启提醒
+                </button>
+            </div>
+        </header>
+
+        <!-- 每日计划 -->
+        <section class="page active" id="daily">
+
+            <div class="hero">
+                <div class="eyebrow">YOUR PERSONAL SPACE</div>
+                <h1 id="greeting">你好，欢迎来到拾光。</h1>
+                <p id="dailyQuote">
+                    不必把每一分钟填满，重要的是让时间有意义。
+                </p>
+            </div>
+
+            <div class="stats">
+                <div class="card">
+                    <div class="stat-label">今日计划</div>
+                    <div class="stat-value">
+                        <span id="totalTasks">0</span> <small>项</small>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="stat-label">今日完成率</div>
+                    <div class="stat-value" id="completion">0%</div>
+                    <div class="progress">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="stat-label">待复习内容</div>
+                    <div class="stat-value">
+                        <span id="reviewCount">0</span> <small>项</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card recommendation">
+                <div class="section-heading">
+                    <h2>✦ 为你推荐</h2>
+                    <span class="badge">个性化时间建议</span>
+                </div>
+                <p id="recommendationText"></p>
+            </div>
+
+            <div class="card">
+                <div class="section-heading">
+                    <div>
+                        <h2>我的时间轴</h2>
+                        <p class="muted">每一刻，都值得认真度过。</p>
+                    </div>
+                    <button class="primary-btn" onclick="openTask()">
+                        ＋ 添加计划
+                    </button>
+                </div>
+
+                <div class="history-controls">
+                    <button class="secondary-btn"
+                            onclick="changeDay(-1)">‹</button>
+
+                    <input type="date" id="planDate"
+                           aria-label="计划日期">
+
+                    <button class="secondary-btn"
+                            onclick="changeDay(1)">›</button>
+
+                    <button class="secondary-btn"
+                            onclick="goToday()">今天</button>
+                </div>
+
+                <div id="timeline"></div>
+            </div>
+
+            <div class="card">
+                <div class="section-heading">
+                    <h2>◈ 待复习清单</h2>
+                    <button class="secondary-btn"
+                            onclick="showPage('memory')">
+                        查看全部
+                    </button>
+                </div>
+                <div id="dailyReviews"></div>
+            </div>
+        </section>
+
+        <!-- 历史记录 -->
+        <section class="page" id="history">
+            <div class="hero">
+                <div class="eyebrow">YOUR FOOTPRINTS</div>
+                <h1>时光留下的痕迹</h1>
+                <p>那些认真度过的日子，都值得被记住。</p>
+            </div>
+
+            <div class="card">
+                <div class="history-controls">
+                    <input type="date" id="historyDate"
+                           aria-label="筛选历史日期">
+
+                    <input type="search" id="historySearch"
+                           placeholder="搜索曾经的计划……">
+
+                    <button class="secondary-btn"
+                            onclick="clearHistoryFilter()">
+                        全部记录
+                    </button>
+                </div>
+
+                <div id="historyList"></div>
+            </div>
+        </section>
+
+        <!-- 艾宾浩斯复习 -->
+        <section class="page" id="memory">
+            <div class="hero">
+                <div class="eyebrow">SPACED REPETITION</div>
+                <h1>让记忆慢慢生根</h1>
+                <p>
+                    每一次回顾，都是与知识的一次重新相遇。
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="section-heading">
+                    <h2>艾宾浩斯复习计划</h2>
+                    <button class="primary-btn"
+                            onclick="openMemory()">
+                        ＋ 新建记忆
+                    </button>
+                </div>
+
+                <p class="muted">
+                    默认复习间隔：5分钟、30分钟、12小时、
+                    1天、2天、4天、7天、15天、30天。
+                    每个阶段均可单独修改内容和时间。
+                </p>
+            </div>
+
+            <div id="memoryList"></div>
+        </section>
+
+        <!-- 偏好设置 -->
+        <section class="page" id="settings">
+            <div class="hero">
+                <div class="eyebrow">MAKE IT YOURS</div>
+                <h1>找到属于自己的节奏</h1>
+                <p>没有标准答案，只有更适合你的生活方式。</p>
+            </div>
+
+            <form class="card" id="settingsForm">
+                <h2 style="margin-bottom:24px">个人偏好</h2>
+
+                <div class="field">
+                    <label for="userName">你的昵称</label>
+                    <input id="userName" placeholder="希望怎样称呼你？">
+                </div>
+
+                <div class="field">
+                    <label for="chronotype">你的作息类型</label>
+                    <select id="chronotype">
+                        <option value="early">早起型 · 晨间效率较高</option>
+                        <option value="normal">普通型 · 日间效率较高</option>
+                        <option value="late">夜猫型 · 午后效率较高</option>
+                    </select>
+                </div>
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="wakeTime">起床时间</label>
+                        <input type="time" id="wakeTime" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="sleepTime">休息时间</label>
+                        <input type="time" id="sleepTime" required>
+                    </div>
+                </div>
+
+                <button class="primary-btn" type="submit">
+                    保存我的偏好
+                </button>
+            </form>
+
+            <div class="card">
+                <div class="section-heading">
+                    <h2>数据管理</h2>
+                </div>
+
+                <p class="muted" style="margin-bottom:20px">
+                    计划、复习和个人偏好保存在当前浏览器。
+                    建议定期导出备份，避免浏览器数据清理造成丢失。
+                </p>
+
+                <div class="task-actions">
+                    <button class="secondary-btn"
+                            onclick="exportData()">导出备份</button>
+
+                    <button class="secondary-btn"
+                            onclick="document.getElementById('importFile').click()">
+                        导入备份
+                    </button>
+
+                    <input type="file" id="importFile"
+                           accept=".json" hidden>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- 添加计划弹窗 -->
+
+<dialog id="taskDialog">
+    <form id="taskForm">
+        <div class="section-heading">
+            <h2 id="taskDialogTitle">添加一个新计划</h2>
+        </div>
+
+        <input type="hidden" id="editTaskId">
+
+        <div class="field">
+            <label for="taskTitle">想做什么？</label>
+            <input id="taskTitle" required maxlength="150"
+                   placeholder="例如：学习英语、阅读、运动">
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="taskCategory">任务类型</label>
+                <select id="taskCategory">
+                    <option>学习</option>
+                    <option>工作</option>
+                    <option>运动</option>
+                    <option>阅读</option>
+                    <option>生活</option>
+                    <option>休息</option>
+                    <option>其他</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="taskDate">计划日期</label>
+                <input type="date" id="taskDate" required>
+            </div>
+
+            <div class="field">
+                <label for="taskStart">开始时间</label>
+                <input type="time" id="taskStart" required>
+            </div>
+
+            <div class="field">
+                <label for="taskEnd">结束时间</label>
+                <input type="time" id="taskEnd" required>
+            </div>
+
+            <div class="field">
+                <label for="taskDuration">预计用时（分钟）</label>
+                <input type="number" id="taskDuration"
+                       min="5" max="480" value="60">
+            </div>
+
+            <div class="field">
+                <label>不知道什么时候安排？</label>
+                <button type="button" class="secondary-btn"
+                        onclick="suggestTime()">
+                    ✦ 推荐合适时间
+                </button>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="taskNote">备注</label>
+            <textarea id="taskNote"
+                      placeholder="写下一些需要注意的事情……"></textarea>
+        </div>
+
+        <div class="dialog-actions">
+            <button type="button" class="secondary-btn"
+                    onclick="taskDialog.close()">取消</button>
+            <button type="submit" class="primary-btn">保存计划</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- 新建记忆弹窗 -->
+
+<dialog id="memoryDialog">
+    <form id="memoryForm">
+        <div class="section-heading">
+            <h2>建立新的记忆</h2>
+        </div>
+
+        <div class="field">
+            <label for="memoryTitle">复习主题</label>
+            <input id="memoryTitle" required maxlength="150"
+                   placeholder="例如：英语高频词汇">
+        </div>
+
+        <div class="field">
+            <label for="memoryContent">需要记忆的内容</label>
+            <textarea id="memoryContent" required
+                      placeholder="输入单词、知识点、公式或笔记……"></textarea>
+        </div>
+
+        <div class="field">
+            <label for="memoryStart">初次学习时间</label>
+            <input type="datetime-local" id="memoryStart" required>
+        </div>
+
+        <div class="dialog-actions">
+            <button type="button" class="secondary-btn"
+                    onclick="memoryDialog.close()">取消</button>
+            <button class="primary-btn" type="submit">
+                生成复习计划
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toast-container" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ==================== 工具函数 ==================== */
+
+const $ = id => document.getElementById(id);
+
+const uid = () =>
+    Date.now().toString(36) +
+    Math.random().toString(36).slice(2);
+
+const pad = n => String(n).padStart(2, "0");
+
+function dateKey(date = new Date()) {
+    return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+}
+
+function localDateTime(date = new Date()) {
+    return `${dateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatDate(value) {
+    return new Date(value).toLocaleString("zh-CN", {
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function minutes(time) {
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+}
+
+function timeString(value) {
+    return `${pad(Math.floor(value / 60))}:${pad(value % 60)}`;
+}
+
+// 防止用户输入被当作 HTML 执行
+function escapeHTML(value) {
+    const chars = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    };
+
+    return String(value ?? "").replace(
+        /[&<>"']/g,
+        char => chars[char]
+    );
+}
+
+function toast(message) {
+    const node = document.createElement("div");
+    node.className = "toast";
+    node.textContent = message;
+
+    $("toast-container").appendChild(node);
+
+    setTimeout(() => {
+        node.style.opacity = "0";
+        node.style.transition = "opacity .3s";
+        setTimeout(() => node.remove(), 300);
+    }, 6000);
+}
+
+/* ==================== 本地存储 ==================== */
+
+const STORAGE_KEY = "timeflow-v1";
+
+const defaultState = () => ({
+    tasks: [],
+    memories: [],
+    settings: {
+        name: "",
+        chronotype: "normal",
+        wake: "07:00",
+        sleep: "23:00"
+    }
+});
+
+function loadData() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return saved || defaultState();
+    } catch {
+        return defaultState();
+    }
+}
+
+let state = loadData();
+
+let selectedDate = dateKey();
+let currentPage = "daily";
+let lastDay = dateKey();
+
+function saveData() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+        toast("保存失败，请检查浏览器存储空间。");
+    }
+}
+
+/* ==================== 导航 ==================== */
+
+function showPage(page) {
+    currentPage = page;
+
+    document.querySelectorAll(".page").forEach(el => {
+        el.classList.toggle("active", el.id === page);
+    });
+
+    document.querySelectorAll(".nav button").forEach(el => {
+        el.classList.toggle("active", el.dataset.page === page);
+    });
+
+    if (page === "history") renderHistory();
+    if (page === "memory") renderMemories();
+    if (page === "daily") renderDaily();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll(".nav button").forEach(button => {
+    button.addEventListener("click", () => {
+        showPage(button.dataset.page);
+    });
+});
+
+/* ==================== 时间与天气 ==================== */
+
+let weather = null;
+let coordinates = null;
+let currentTheme = "";
+let activeLayer = 0;
+
+function getWeatherType() {
+    if (!weather) return "normal";
+
+    const code = weather.weather_code;
+
+    if ([71,73,75,77,85,86].includes(code)) return "snow";
+    if (code >= 51) return "rain";
+    if ([45,48].includes(code)) return "fog";
+    if (code >= 2) return "cloud";
+
+    return "normal";
+}
+
+function updateBackground() {
+    const h = new Date().getHours();
+
+    let colors;
+    let period;
+    let dark = false;
+
+    if (h >= 5 && h < 8) {
+        colors = ["#f9dfd4","#efbfa7","#fff1df"];
+        period = "dawn";
+    } else if (h >= 8 && h < 11) {
+        colors = ["#f9edda","#efd4b6","#fffaee"];
+        period = "morning";
+    } else if (h >= 11 && h < 14) {
+        colors = ["#fff0c7","#eed0a4","#fff8e7"];
+        period = "noon";
+    } else if (h >= 14 && h < 17) {
+        colors = ["#f9e3d7","#edc3b2","#fff0df"];
+        period = "afternoon";
+    } else if (h >= 17 && h < 19) {
+        colors = ["#f4c5a5","#dca1a1","#f9e2cf"];
+        period = "sunset";
+    } else if (h >= 19 && h < 22) {
+        colors = ["#51404b","#76534d","#926d58"];
+        period = "evening";
+        dark = true;
+    } else {
+        colors = ["#2c2939","#46343e","#58423f"];
+        period = "night";
+        dark = true;
+    }
+
+    const type = getWeatherType();
+    const theme = period + type;
+
+    if (theme === currentTheme) return;
+    currentTheme = theme;
+
+    if (type === "rain" || type === "cloud" || type === "fog") {
+        colors = dark
+            ? ["#35323c","#544750","#66534c"]
+            : ["#e6ded5","#cec6c1","#f1e9df"];
+    }
+
+    if (type === "snow") {
+        colors = dark
+            ? ["#353643","#55515b","#6b6164"]
+            : ["#f4eeea","#e5dcd7","#fff9f1"];
+    }
+
+    const root = document.documentElement.style;
+
+    root.setProperty("--bg1", colors[0]);
+    root.setProperty("--bg2", colors[1]);
+    root.setProperty("--bg3", colors[2]);
+
+    root.setProperty("--text", dark ? "#f5e6d9" : "#503e35");
+    root.setProperty("--muted", dark ? "#cfbcb0" : "#99877c");
+    root.setProperty("--primary", dark ? "#daa57d" : "#bd7853");
+
+    root.setProperty(
+        "--card",
+        dark ? "rgba(255,240,220,.085)" : "rgba(255,255,255,.66)"
+    );
+
+    root.setProperty(
+        "--border",
+        dark ? "rgba(255,240,220,.12)" : "rgba(255,255,255,.65)"
+    );
+
+    const layers = [$("bgA"), $("bgB")];
+    const next = 1 - activeLayer;
+
+    layers[next].style.background =
+        `linear-gradient(135deg,${colors.join(",")})`;
+
+    layers[next].style.opacity = "1";
+    layers[activeLayer].style.opacity = "0";
+    activeLayer = next;
+
+    renderWeatherParticles(type, dark);
+}
+
+function renderWeatherParticles(type, dark) {
+    const container = $("particles");
+    container.replaceChildren();
+
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+    }
+
+    if (!["rain","snow"].includes(type) && !dark) return;
+
+    const count = type === "rain" ? 45 : 25;
+
+    for (let i = 0; i < count; i++) {
+        const particle = document.createElement("div");
+        particle.className = "particle";
+        particle.style.left = Math.random() * 100 + "%";
+
+        if (type === "rain") {
+            particle.style.width = "1px";
+            particle.style.height = "23px";
+            particle.style.background = "#afbac755";
+
+            const duration = 1 + Math.random();
+            particle.style.animationDuration = duration + "s";
+            particle.style.animationDelay =
+                -Math.random() * duration + "s";
+
+        } else if (type === "snow") {
+            const size = 2 + Math.random() * 5;
+
+            particle.style.width = size + "px";
+            particle.style.height = size + "px";
+            particle.style.background = "#ffffffbb";
+            particle.style.borderRadius = "50%";
+
+            const duration = 7 + Math.random() * 8;
+            particle.style.animationDuration = duration + "s";
+            particle.style.animationDelay =
+                -Math.random() * duration + "s";
+
+        } else {
+            particle.style.top = Math.random() * 100 + "%";
+            particle.style.width = "3px";
+            particle.style.height = "3px";
+            particle.style.borderRadius = "50%";
+            particle.style.background = "#ffe6bba0";
+            particle.style.boxShadow = "0 0 12px #ffe6bb";
+            particle.style.animation = "none";
+        }
+
+        container.appendChild(particle);
+    }
+}
+
+function updateClock() {
+    const now = new Date();
+
+    $("clock").textContent = now.toLocaleTimeString("zh-CN", {
+        hour12: false
+    });
+
+    $("currentDate").textContent = now.toLocaleDateString("zh-CN", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long"
+    });
+
+    const h = now.getHours();
+
+    const greeting = h < 5 ? "夜深了" :
+        h < 11 ? "早上好" :
+        h < 14 ? "中午好" :
+        h < 18 ? "下午好" : "晚上好";
+
+    $("greeting").textContent =
+        `${greeting}，${state.settings.name || "亲爱的你"}。`;
+
+    updateBackground();
+
+    if (lastDay !== dateKey()) {
+        if (selectedDate === lastDay) selectedDate = dateKey();
+        lastDay = dateKey();
+        if (currentPage === "daily") renderDaily();
+    }
+}
+
+function enableWeather() {
+    if (!navigator.geolocation) {
+        return toast("当前浏览器不支持定位，将继续使用时间背景。");
+    }
+
+    if (!confirm(
+        "开启天气后，将获取你的当前位置，并将近似坐标发送给天气服务。是否继续？"
+    )) return;
+
+    navigator.geolocation.getCurrentPosition(
+        async position => {
+            coordinates = {
+                latitude: Number(position.coords.latitude.toFixed(2)),
+                longitude: Number(position.coords.longitude.toFixed(2))
+            };
+
+            await fetchWeather();
+        },
+        () => toast("无法获取定位，已保留时间背景。"),
+        { timeout: 10000, enableHighAccuracy: false }
+    );
+}
+
+async function fetchWeather() {
+    if (!coordinates) return;
+
+    try {
+        const { latitude, longitude } = coordinates;
+
+        const endpoint =
+            "https://api.open-meteo.com/v1/forecast" +
+            `?latitude=${latitude}&longitude=${longitude}` +
+            "&current=temperature_2m,weather_code&timezone=auto";
+
+        const response = await fetch(endpoint);
+
+        if (!response.ok) throw new Error("Weather request failed");
+
+        const result = await response.json();
+        weather = result.current;
+
+        const labels = {
+            normal: "☀",
+            cloud: "☁",
+            rain: "🌧",
+            snow: "❄",
+            fog: "🌫"
+        };
+
+        $("weatherButton").textContent =
+            `${labels[getWeatherType()]} ${weather.temperature_2m}°C`;
+
+        updateBackground();
+
+    } catch {
+        toast("天气暂时无法获取，仍可正常使用计划功能。");
+    }
+}
+
+/* ==================== 个性化推荐 ==================== */
+
+const preferences = {
+    early: {
+        focus: 7 * 60 + 30,
+        review: 17 * 60
+    },
+    normal: {
+        focus: 9 * 60,
+        review: 19 * 60
+    },
+    late: {
+        focus: 15 * 60,
+        review: 20 * 60
+    }
+};
+
+function findAvailableTime(category, duration, date, ignoredId = "") {
+    const pref = preferences[state.settings.chronotype]
+        || preferences.normal;
+
+    const preferred =
+        category === "运动" ? 17 * 60 :
+        category === "阅读" ? pref.review :
+        category === "休息" ? 12 * 60 :
+        category === "生活" ? 10 * 60 :
+        pref.focus;
+
+    const wake = minutes(state.settings.wake);
+    const sleep = minutes(state.settings.sleep);
+
+    // 本版本的单项计划不跨越午夜
+    const endLimit = sleep <= wake ? 1439 : sleep;
+
+    const latest = date === dateKey()
+        ? new Date().getHours() * 60 + new Date().getMinutes()
+        : 0;
+
+    const earliest = Math.ceil(Math.max(wake, latest) / 15) * 15;
+
+    const occupied = state.tasks.filter(task =>
+        task.date === date && task.id !== ignoredId
+    );
+
+    const candidates = [];
+
+    for (let start = earliest;
+         start + duration <= endLimit;
+         start += 15) {
+
+        const end = start + duration;
+
+        const conflict = occupied.some(task =>
+            start < minutes(task.end) &&
+            end > minutes(task.start)
+        );
+
+        if (!conflict) {
+            candidates.push({
+                start,
+                end,
+                score: Math.abs(start - preferred)
+            });
+        }
+    }
+
+    candidates.sort((a, b) => a.score - b.score);
+
+    return candidates[0] || null;
+}
+
+function suggestTime() {
+    const duration = Number($("taskDuration").value);
+
+    if (!Number.isInteger(duration) ||
+        duration < 5 || duration > 480) {
+        return toast("请输入5至480分钟的预计用时。");
+    }
+
+    const result = findAvailableTime(
+        $("taskCategory").value,
+        duration,
+        $("taskDate").value,
+        $("editTaskId").value
+    );
+
+    if (!result) {
+        return toast("当天没有合适的空闲时间，试着缩短任务或更换日期。");
+    }
+
+    $("taskStart").value = timeString(result.start);
+    $("taskEnd").value = timeString(result.end);
+
+    toast("已为你找到不与其他计划冲突的推荐时间。");
+}
+
+function renderRecommendation() {
+    const result = findAvailableTime("学习", 60, dateKey());
+
+    $("recommendationText").textContent = result
+        ? `根据你的作息偏好和今日安排，建议在 ${
+            timeString(result.start)
+          } — ${
+            timeString(result.end)
+          } 进行一项专注任务。完成后可以给自己留出几分钟休息时间。`
+        : "今天的时间已经比较充实了。不妨适当休息，把新的计划留给明天。";
+}
+
+/* ==================== 计划管理 ==================== */
+
+const taskDialog = $("taskDialog");
+const memoryDialog = $("memoryDialog");
+
+function openTask(id = "") {
+    const task = state.tasks.find(item => item.id === id);
+
+    $("taskForm").reset();
+    $("editTaskId").value = task ? task.id : "";
+
+    $("taskDialogTitle").textContent =
+        task ? "编辑你的计划" : "添加一个新计划";
+
+    $("taskTitle").value = task?.title || "";
+    $("taskCategory").value = task?.category || "学习";
+    $("taskDate").value = task?.date || selectedDate;
+    $("taskStart").value = task?.start || "09:00";
+    $("taskEnd").value = task?.end || "10:00";
+    $("taskNote").value = task?.note || "";
+
+    $("taskDuration").value = task
+        ? minutes(task.end) - minutes(task.start)
+        : 60;
+
+    taskDialog.showModal();
+}
+
+$("taskForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const id = $("editTaskId").value;
+    const oldTask = state.tasks.find(task => task.id === id);
+
+    const task = {
+        id: id || uid(),
+        title: $("taskTitle").value.trim(),
+        category: $("taskCategory").value,
+        date: $("taskDate").value,
+        start: $("taskStart").value,
+        end: $("taskEnd").value,
+        note: $("taskNote").value.trim(),
+        completed: oldTask?.completed || false,
+        reminded: false
+    };
+
+    if (!task.title) return toast("请输入计划名称。");
+
+    if (task.end <= task.start) {
+        return toast("结束时间必须晚于开始时间。跨午夜任务请拆为两项。");
+    }
+
+    const conflict = state.tasks.some(item =>
+        item.id !== task.id &&
+        item.date === task.date &&
+        task.start < item.end &&
+        task.end > item.start
+    );
+
+    if (conflict && !confirm("该时间段已有其他计划，仍然保存吗？")) {
+        return;
+    }
+
+    if (oldTask) {
+        state.tasks = state.tasks.map(item =>
+            item.id === id ? task : item
+        );
+    } else {
+        state.tasks.push(task);
+    }
+
+    selectedDate = task.date;
+
+    saveData();
+    taskDialog.close();
+    showPage("daily");
+
+    toast(oldTask ? "计划已更新。" : "新的计划已经安排好啦。");
+});
+
+function toggleTask(id) {
+    const task = state.tasks.find(item => item.id === id);
+    if (!task) return;
+
+    task.completed = !task.completed;
+    task.completedAt = task.completed
+        ? new Date().toISOString()
+        : null;
+
+    saveData();
+
+    if (task.completed) {
+        toast("又完成了一件事，给自己一点鼓励吧！");
+    }
+
+    renderDaily();
+
+    if (currentPage === "history") renderHistory();
+}
+
+function deleteTask(id) {
+    if (!confirm("确定删除这条计划吗？")) return;
+
+    state.tasks = state.tasks.filter(task => task.id !== id);
+
+    saveData();
+    renderDaily();
+
+    if (currentPage === "history") renderHistory();
+
+    toast("计划已删除。");
+}
+
+function changeDay(amount) {
+    const date = new Date(selectedDate + "T12:00:00");
+    date.setDate(date.getDate() + amount);
+
+    selectedDate = dateKey(date);
+    renderDaily();
+}
+
+function goToday() {
+    selectedDate = dateKey();
+    renderDaily();
+}
+
+$("planDate").addEventListener("change", event => {
+    if (!event.target.value) return;
+    selectedDate = event.target.value;
+    renderDaily();
+});
+
+function taskHTML(task) {
+    const id = escapeHTML(task.id);
+
+    return `
+        <div class="timeline-item">
+            <div class="timeline-time">
+                ${escapeHTML(task.start)}
+            </div>
+
+            <div class="timeline-line">
+                <div class="timeline-dot"></div>
+            </div>
+
+            <div class="task-box ${task.completed ? "done" : ""}">
+                <div>
+                    <h3>${escapeHTML(task.title)}</h3>
+
+                    <div class="task-detail">
+                        ${escapeHTML(task.start)} —
+                        ${escapeHTML(task.end)}
+                        &nbsp;
+                        <span class="badge">
+                            ${escapeHTML(task.category)}
+                        </span>
+                    </div>
+
+                    ${task.note ? `
+                        <div class="task-detail">
+                            ${escapeHTML(task.note)}
+                        </div>
+                    ` : ""}
+                </div>
+
+                <div class="task-actions">
+                    <button class="check ${task.completed ? "checked" : ""}"
+                            data-action="toggleTask"
+                            data-id="${id}"
+                            aria-label="切换完成状态">
+                        ${task.completed ? "✓" : ""}
+                    </button>
+
+                    <button class="secondary-btn"
+                            data-action="editTask"
+                            data-id="${id}">
+                        编辑
+                    </button>
+
+                    <button class="danger-btn"
+                            data-action="deleteTask"
+                            data-id="${id}">
+                        删除
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderDaily() {
+    $("planDate").value = selectedDate;
+
+    const todayTasks = state.tasks.filter(task =>
+        task.date === dateKey()
+    );
+
+    const completed = todayTasks.filter(task =>
+        task.completed
+    ).length;
+
+    const percentage = todayTasks.length
+        ? Math.round(completed / todayTasks.length * 100)
+        : 0;
+
+    $("totalTasks").textContent = todayTasks.length;
+    $("completion").textContent = percentage + "%";
+    $("progressBar").style.width = percentage + "%";
+
+    const tasks = state.tasks
+        .filter(task => task.date === selectedDate)
+        .sort((a, b) => a.start.localeCompare(b.start));
+
+    $("timeline").innerHTML = tasks.length
+        ? tasks.map(taskHTML).join("")
+        : `
+            <div class="empty">
+                <div class="empty-icon">✿</div>
+                这一天还没有安排。<br>
+                从一件小小的事情开始吧。
+            </div>
+        `;
+
+    renderRecommendation();
+    renderDueReviews();
+}
+
+/* ==================== 历史记录 ==================== */
+
+function renderHistory() {
+    const date = $("historyDate").value;
+    const keyword = $("historySearch").value.toLowerCase();
+
+    const tasks = state.tasks
+        .filter(task =>
+            task.date <= dateKey() &&
+            (!date || task.date === date) &&
+            (
+                task.title + " " + task.note + " " + task.category
+            ).toLowerCase().includes(keyword)
+        )
+        .sort((a,b) =>
+            b.date.localeCompare(a.date) ||
+            a.start.localeCompare(b.start)
+        );
+
+    const grouped = {};
+
+    tasks.forEach(task => {
+        (grouped[task.date] ||= []).push(task);
+    });
+
+    $("historyList").innerHTML = Object.entries(grouped)
+        .map(([day, list]) => {
+            const done = list.filter(task => task.completed).length;
+
+            return `
+                <div class="section-heading" style="margin-top:25px">
+                    <h3>${escapeHTML(day)}</h3>
+                    <span class="badge">
+                        已完成 ${done}/${list.length}
+                    </span>
+                </div>
+                ${list.map(taskHTML).join("")}
+            `;
+        }).join("") || `
+            <div class="empty">
+                <div class="empty-icon">◷</div>
+                暂无符合条件的历史记录。
+            </div>
+        `;
+}
+
+function clearHistoryFilter() {
+    $("historyDate").value = "";
+    $("historySearch").value = "";
+    renderHistory();
+}
+
+$("historyDate").addEventListener("change", renderHistory);
+$("historySearch").addEventListener("input", renderHistory);
+
+/* ==================== 艾宾浩斯复习 ==================== */
+
+const reviewIntervals = [
+    { label: "5分钟", minutes: 5 },
+    { label: "30分钟", minutes: 30 },
+    { label: "12小时", minutes: 720 },
+    { label: "1天", minutes: 1440 },
+    { label: "2天", minutes: 2880 },
+    { label: "4天", minutes: 5760 },
+    { label: "7天", minutes: 10080 },
+    { label: "15天", minutes: 21600 },
+    { label: "30天", minutes: 43200 }
+];
+
+function openMemory() {
+    $("memoryForm").reset();
+    $("memoryStart").value = localDateTime();
+    memoryDialog.showModal();
+}
+
+$("memoryForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const title = $("memoryTitle").value.trim();
+    const content = $("memoryContent").value.trim();
+    const start = new Date($("memoryStart").value).getTime();
+
+    if (!title || !content || !Number.isFinite(start)) {
+        return toast("请完整填写复习主题、内容和时间。");
+    }
+
+    const memory = {
+        id: uid(),
+        title,
+        content,
+        createdAt: start,
+        stages: reviewIntervals.map((interval,index) => ({
+            id: uid(),
+            number: index + 1,
+            label: interval.label,
+            due: start + interval.minutes * 60000,
+            content: "",
+            completed: false,
+            reminded: false
+        }))
+    };
+
+    state.memories.unshift(memory);
+
+    saveData();
+    memoryDialog.close();
+
+    renderMemories();
+    renderDueReviews();
+
+    toast("已自动生成9个阶段的复习计划。");
+});
+
+function getDueReviews() {
+    const due = [];
+
+    state.memories.forEach(memory => {
+        memory.stages.forEach(stage => {
+            if (!stage.completed && stage.due <= Date.now()) {
+                due.push({ memory, stage });
+            }
+        });
+    });
+
+    return due.sort((a,b) => a.stage.due - b.stage.due);
+}
+
+function renderDueReviews() {
+    const due = getDueReviews();
+
+    $("reviewCount").textContent = due.length;
+
+    $("dailyReviews").innerHTML = due.length
+        ? due.map(({memory,stage}) => `
+            <div class="task-box">
+                <div>
+                    <h3>${escapeHTML(memory.title)}</h3>
+                    <div class="task-detail">
+                        第 ${stage.number} 阶段 ·
+                        ${escapeHTML(formatDate(stage.due))}
+                        · 待复习
+                    </div>
+                    <div class="task-detail">
+                        ${escapeHTML(stage.content || memory.content)}
+                    </div>
+                </div>
+
+                <button class="secondary-btn"
+                        data-action="completeReview"
+                        data-id="${escapeHTML(memory.id)}"
+                        data-stage="${escapeHTML(stage.id)}">
+                    完成复习
+                </button>
+            </div>
+        `).join("")
+        : `
+            <div class="empty">
+                <div class="empty-icon">♧</div>
+                暂无到期复习。<br>
+                享受属于自己的时间吧。
+            </div>
+        `;
+}
+
+function renderMemories() {
+    const opened = new Set(
+        [...document.querySelectorAll("#memoryList details[open]")]
+            .map(el => el.dataset.memory)
+    );
+
+    $("memoryList").innerHTML = state.memories.map(memory => {
+        const completed = memory.stages.filter(stage =>
+            stage.completed
+        ).length;
+
+        const percent = Math.round(
+            completed / memory.stages.length * 100
+        );
+
+        return `
+            <article class="card">
+                <div class="section-heading">
+                    <div>
+                        <h2>${escapeHTML(memory.title)}</h2>
+                        <div class="muted">
+                            学习于 ${escapeHTML(formatDate(memory.createdAt))}
+                        </div>
+                    </div>
+
+                    <span class="badge">
+                        ${completed}/${memory.stages.length} 阶段
+                    </span>
+                </div>
+
+                <p class="muted" style="white-space:pre-wrap">
+                    ${escapeHTML(memory.content)}
+                </p>
+
+                <div class="progress">
+                    <div class="progress-bar"
+                         style="width:${percent}%"></div>
+                </div>
+
+                <details data-memory="${escapeHTML(memory.id)}"
+                         ${opened.has(memory.id) ? "open" : ""}>
+                    <summary>查看并编辑全部复习阶段</summary>
+
+                    ${memory.stages.map(stage => `
+                        <div class="review-stage">
+
+                            <div class="review-stage-header">
+                                <h3>
+                                    第 ${stage.number} 阶段
+                                    · ${escapeHTML(stage.label)}
+                                </h3>
+
+                                <span class="${
+                                    stage.completed
+                                        ? "review-complete"
+                                        : "review-due"
+                                }">
+                                    ${
+                                        stage.completed ? "✓ 已完成" :
+                                        stage.due <= Date.now()
+                                            ? "待复习" : "未到期"
+                                    }
+                                </span>
+                            </div>
+
+                            <div class="muted">复习时间</div>
+
+                            <input type="datetime-local"
+                                   aria-label="复习时间"
+                                   data-memory="${escapeHTML(memory.id)}"
+                                   data-stage="${escapeHTML(stage.id)}"
+                                   data-field="due"
+                                   value="${localDateTime(new Date(stage.due))}">
+
+                            <textarea
+                                aria-label="本阶段复习笔记"
+                                data-memory="${escapeHTML(memory.id)}"
+                                data-stage="${escapeHTML(stage.id)}"
+                                data-field="content"
+                                placeholder="输入这个阶段需要复习的内容或笔记……"
+                            >${escapeHTML(stage.content)}</textarea>
+
+                            <button class="secondary-btn"
+                                    data-action="completeReview"
+                                    data-id="${escapeHTML(memory.id)}"
+                                    data-stage="${escapeHTML(stage.id)}">
+                                ${stage.completed ? "取消完成" : "标记完成"}
+                            </button>
+                        </div>
+                    `).join("")}
+                </details>
+
+                <button class="danger-btn"
+                        data-action="deleteMemory"
+                        data-id="${escapeHTML(memory.id)}">
+                    删除复习计划
+                </button>
+
+            </article>
+        `;
+    }).join("") || `
+        <div class="card empty">
+            <div class="empty-icon">◈</div>
+            还没有记忆计划。<br>
+            为今天学到的知识建立一份记忆吧。
+        </div>
+    `;
+}
+
+function completeReview(memoryId, stageId) {
+    const memory = state.memories.find(item => item.id === memoryId);
+    const stage = memory?.stages.find(item => item.id === stageId);
+
+    if (!stage) return;
+
+    stage.completed = !stage.completed;
+
+    stage.completedAt = stage.completed
+        ? Date.now()
+        : null;
+
+    saveData();
+    renderDueReviews();
+
+    if (currentPage === "memory") renderMemories();
+
+    if (stage.completed) {
+        toast("本次复习已完成，记忆又加深了一点。");
+    }
+}
+
+function updateReviewField(event) {
+    const el = event.target;
+
+    if (!el.dataset.field) return;
+
+    const memory = state.memories.find(item =>
+        item.id === el.dataset.memory
+    );
+
+    const stage = memory?.stages.find(item =>
+        item.id === el.dataset.stage
+    );
+
+    if (!stage) return;
+
+    if (el.dataset.field === "content") {
+        stage.content = el.value;
+    }
+
+    if (el.dataset.field === "due") {
+        const timestamp = new Date(el.value).getTime();
+
+        if (!Number.isFinite(timestamp)) return;
+
+        stage.due = timestamp;
+        stage.reminded = false;
+    }
+
+    saveData();
+    renderDueReviews();
+}
+
+$("memoryList").addEventListener("input", event => {
+    if (event.target.dataset.field === "content") {
+        updateReviewField(event);
+    }
+});
+
+$("memoryList").addEventListener("change", event => {
+    if (event.target.dataset.field === "due") {
+        updateReviewField(event);
+        renderMemories();
+    }
+});
+
+function deleteMemory(id) {
+    if (!confirm("确定删除该记忆及全部复习阶段吗？")) return;
+
+    state.memories = state.memories.filter(item => item.id !== id);
+
+    saveData();
+    renderMemories();
+    renderDueReviews();
+}
+
+/* ==================== 事件代理 ==================== */
+
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+
+    const { action,id,stage } = button.dataset;
+
+    const handlers = {
+        toggleTask: () => toggleTask(id),
+        editTask: () => openTask(id),
+        deleteTask: () => deleteTask(id),
+        completeReview: () => completeReview(id,stage),
+        deleteMemory: () => deleteMemory(id)
+    };
+
+    handlers[action]?.();
+});
+
+/* ==================== 到期提醒 ==================== */
+
+async function enableNotification() {
+    if (!("Notification" in window)) {
+        return toast("当前浏览器不支持系统通知，将使用网页内提醒。");
+    }
+
+    try {
+        const permission = await Notification.requestPermission();
+
+        toast(permission === "granted"
+            ? "提醒已开启，请保持网页运行。"
+            : "系统通知未授权，网页内提醒仍然有效。"
+        );
+    } catch {
+        toast("无法开启系统通知，请使用 HTTPS 或本地服务器。");
+    }
+}
+
+function notify(title, body) {
+    toast(`${title}：${body}`);
+
+    if ("Notification" in window &&
+        Notification.permission === "granted") {
+
+        try {
+            new Notification(title, { body });
+        } catch {
+            // 不支持直接发送通知时，保留网页内提醒
+        }
+    }
+}
+
+function checkReminders() {
+    const now = Date.now();
+    let changed = false;
+
+    state.tasks.forEach(task => {
+        if (task.completed || task.reminded) return;
+
+        const start = new Date(
+            `${task.date}T${task.start}`
+        ).getTime();
+
+        const end = new Date(
+            `${task.date}T${task.end}`
+        ).getTime();
+
+        if (now >= start && now <= end) {
+            notify("拾光 · 计划提醒", `该开始「${task.title}」啦。`);
+            task.reminded = true;
+            changed = true;
+        }
+    });
+
+    getDueReviews().forEach(({memory,stage}) => {
+        if (stage.reminded) return;
+
+        notify(
+            "拾光 · 复习提醒",
+            `「${memory.title}」第${stage.number}阶段需要复习啦。`
+        );
+
+        stage.reminded = true;
+        changed = true;
+    });
+
+    if (changed) {
+        saveData();
+        renderDueReviews();
+
+        if (currentPage === "memory" &&
+            !document.activeElement.closest("#memoryList")) {
+            renderMemories();
+        }
+    }
+}
+
+/* ==================== 用户偏好 ==================== */
+
+function loadSettings() {
+    $("userName").value = state.settings.name;
+    $("chronotype").value = state.settings.chronotype;
+    $("wakeTime").value = state.settings.wake;
+    $("sleepTime").value = state.settings.sleep;
+}
+
+$("settingsForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    if ($("wakeTime").value === $("sleepTime").value) {
+        return toast("起床时间与休息时间不能相同。");
+    }
+
+    state.settings = {
+        name: $("userName").value.trim(),
+        chronotype: $("chronotype").value,
+        wake: $("wakeTime").value,
+        sleep: $("sleepTime").value
+    };
+
+    saveData();
+    updateClock();
+    renderRecommendation();
+
+    toast("个人偏好已保存，时间推荐将随之调整。");
+});
+
+/* ==================== 数据备份 ==================== */
+
+function exportData() {
+    const file = new Blob(
+        [JSON.stringify(state,null,2)],
+        { type: "application/json" }
+    );
+
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(file);
+    link.download = `拾光备份-${dateKey()}.json`;
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(link.href),1000);
+
+    toast("数据备份已导出。");
+}
+
+function validBackup(data) {
+    const text = value => typeof value === "string";
+
+    const validTime = value =>
+        text(value) && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+    return data &&
+        Array.isArray(data.tasks) &&
+        Array.isArray(data.memories) &&
+        data.settings &&
+        text(data.settings.name) &&
+        ["early","normal","late"].includes(data.settings.chronotype) &&
+        validTime(data.settings.wake) &&
+        validTime(data.settings.sleep) &&
+        data.tasks.every(task =>
+            task &&
+            ["id","title","category","date","note"].every(key =>
+                text(task[key])
+            ) &&
+            /^\d{4}-\d{2}-\d{2}$/.test(task.date) &&
+            validTime(task.start) &&
+            validTime(task.end) &&
+            task.start < task.end &&
+            typeof task.completed === "boolean"
+        ) &&
+        data.memories.every(memory =>
+            memory &&
+            text(memory.id) &&
+            text(memory.title) &&
+            text(memory.content) &&
+            Number.isFinite(memory.createdAt) &&
+            Array.isArray(memory.stages) &&
+            memory.stages.length > 0 &&
+            memory.stages.every(stage =>
+                stage &&
+                text(stage.id) &&
+                text(stage.label) &&
+                text(stage.content) &&
+                Number.isFinite(stage.number) &&
+                Number.isFinite(stage.due) &&
+                typeof stage.completed === "boolean"
+            )
+        );
+}
+
+$("importFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    try {
+        const data = JSON.parse(await file.text());
+
+        if (!validBackup(data)) {
+            throw new Error("Invalid backup");
+        }
+
+        if (!confirm("导入将覆盖当前数据，确定继续吗？")) return;
+
+        state = data;
+        saveData();
+
+        loadSettings();
+        updateClock();
+        renderDaily();
+        renderMemories();
+        renderHistory();
+
+        toast("数据恢复成功。");
+
+    } catch {
+        toast("无法导入，请选择有效的拾光备份文件。");
+    } finally {
+        event.target.value = "";
+    }
+});
+
+/* ==================== 初始化 ==================== */
+
+loadSettings();
+updateClock();
+renderDaily();
+renderMemories();
+checkReminders();
+
+setInterval(updateClock, 1000);
+setInterval(checkReminders, 15000);
+setInterval(fetchWeather, 15 * 60 * 1000);
+setInterval(renderRecommendation, 60000);
+
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        updateClock();
+        checkReminders();
+        renderDueReviews();
+    }
+});
+
+</script>
+</body>
+</html>
